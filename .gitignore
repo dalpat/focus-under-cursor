@@ -24,3 +24,5 @@ Thumbs.db
 
 # Dev scripts
 build-and-test.sh
+.claude/
+agent/

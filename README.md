@@ -15,8 +15,8 @@ Focus the window under your cursor when exiting GNOME Overview — just like mac
 | Your Action | Result |
 |-------------|--------|
 | Hover a window thumbnail → Close Overview | That window gets focus ✅ |
-| Move cursor over empty space → Close Overview | Window under cursor gets focus ✅ |
-| Don't move cursor → Close Overview | Focus stays unchanged ✅ |
+| Swipe over a window thumbnail with a touchpad gesture | That window gets focus ✅ |
+| No thumbnail hovered → Close Overview | The window at the cursor's position gets focus ✅ (turn this off in Settings to keep focus unchanged) |
 
 ## Installation
 
@@ -52,18 +52,18 @@ gnome-extensions prefs focus-under-cursor@extension
 
 **Focus window under cursor when no preview was hovered**
 
-Controls whether hovering a window preview focuses it when you haven't moved your pointer.
+Controls what happens when you close Overview without hovering a window preview. A preview only counts as hovered after you move the pointer onto it (or swipe over it with a gesture).
 
-- **ON**: Hovering any window preview focuses it immediately, even if you haven't moved your mouse since opening Overview
-- **OFF** (default): Focus only changes if you actually move your pointer onto a preview
+- **ON** (default): The window at the cursor's position on screen gets focus.
+- **OFF**: Focus stays on the window that was active before you opened Overview.
 
-**Example:** If you open Overview with Super key and your mouse happens to be over a window preview, but you don't move the mouse:
-- Setting **ON**: That window gets focused when you close Overview
-- Setting **OFF**: Focus stays on whatever window was active before
+**Example:** You open Overview with the Super key and close it again without moving the mouse:
+- Setting **ON**: The window under the cursor gets focus.
+- Setting **OFF**: Focus stays where it was.
 
 ## Compatibility
 
-Works with GNOME Shell 45, 46, 47, 48, 49, and 50.
+Works with GNOME Shell 45, 46, 47, 48, 49, 50, and 51.
 
 ## License
 

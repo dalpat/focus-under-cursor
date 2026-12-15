@@ -164,7 +164,7 @@ export default class FocusUnderCursorExtension extends Extension {
         const activeWorkspace = workspaceManager.get_active_workspace();
         const windows = global.display.sort_windows_by_stacking(
             global.display.get_tab_list(
-                Meta.TabList.NORMALS,
+                Meta.TabList.NORMAL,
                 activeWorkspace
             )
         );
