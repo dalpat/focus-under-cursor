@@ -18,6 +18,7 @@ export default class FocusUnderCursorExtension extends Extension {
     #settings;
     #lastPointerX;
     #lastPointerY;
+    #isLeaving;
 
     enable() {
         this.#injectionManager = new InjectionManager();
@@ -25,13 +26,18 @@ export default class FocusUnderCursorExtension extends Extension {
         this.#hoveredWindowId = null;
         this.#isGesturing = false;
         this.#windowToFocus = null;
+        this.#isLeaving = false;
         this.#settings = this.getSettings();
 
         this.#patchOverview();
 
         Main.overview.connectObject(
             'showing', () => {
+                this.#isLeaving = false;
                 [this.#lastPointerX, this.#lastPointerY] = global.get_pointer();
+            },
+            'hidden', () => {
+                this.#isLeaving = false;
             },
             this
         );
@@ -45,6 +51,7 @@ export default class FocusUnderCursorExtension extends Extension {
         this.#hoveredWindowId = null;
         this.#isGesturing = false;
         this.#windowToFocus = null;
+        this.#isLeaving = false;
         this.#settings = null;
         this.#lastPointerX = null;
         this.#lastPointerY = null;
@@ -59,7 +66,7 @@ export default class FocusUnderCursorExtension extends Extension {
             'vfunc_enter_event',
             original =>
                 function () {
-                    if (this.metaWindow) {
+                    if (this.metaWindow && !self.#isLeaving) {
                         const [currentX, currentY] = global.get_pointer();
                         const pointerMoved =
                             currentX !== self.#lastPointerX ||
@@ -86,7 +93,7 @@ export default class FocusUnderCursorExtension extends Extension {
             'vfunc_leave_event',
             original =>
                 function () {
-                    if (!self.#isGesturing &&
+                    if (!self.#isLeaving && !self.#isGesturing &&
                         this.metaWindow?.get_id() === self.#hoveredWindowId) {
                         self.#clearHover();
                     }
@@ -124,6 +131,7 @@ export default class FocusUnderCursorExtension extends Extension {
             'prepareToLeaveOverview',
             original =>
                 function () {
+                    self.#isLeaving = true;
                     const result = original.apply(this, arguments);
                     self.#captureWindowForFocus();
                     if (self.#windowToFocus) {
