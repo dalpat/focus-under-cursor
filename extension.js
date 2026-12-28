@@ -19,6 +19,7 @@ export default class FocusUnderCursorExtension extends Extension {
     #lastPointerX;
     #lastPointerY;
     #isLeaving;
+    #initialStackIds;
 
     enable() {
         this.#injectionManager = new InjectionManager();
@@ -27,6 +28,7 @@ export default class FocusUnderCursorExtension extends Extension {
         this.#isGesturing = false;
         this.#windowToFocus = null;
         this.#isLeaving = false;
+        this.#initialStackIds = null;
         this.#settings = this.getSettings();
 
         this.#patchOverview();
@@ -34,10 +36,15 @@ export default class FocusUnderCursorExtension extends Extension {
         Main.overview.connectObject(
             'showing', () => {
                 this.#isLeaving = false;
+                this.#snapshotStack();
                 [this.#lastPointerX, this.#lastPointerY] = global.get_pointer();
             },
             'hidden', () => {
                 this.#isLeaving = false;
+                if (this.#initialStackIds) {
+                    this.#restoreStack(global.display.get_focus_window());
+                    this.#initialStackIds = null;
+                }
             },
             this
         );
@@ -52,6 +59,7 @@ export default class FocusUnderCursorExtension extends Extension {
         this.#isGesturing = false;
         this.#windowToFocus = null;
         this.#isLeaving = false;
+        this.#initialStackIds = null;
         this.#settings = null;
         this.#lastPointerX = null;
         this.#lastPointerY = null;
@@ -134,6 +142,8 @@ export default class FocusUnderCursorExtension extends Extension {
                     self.#isLeaving = true;
                     const result = original.apply(this, arguments);
                     self.#captureWindowForFocus();
+                    self.#restoreStack(self.#windowToFocus ?? global.display.get_focus_window());
+                    self.#initialStackIds = null;
                     if (self.#windowToFocus) {
                         self.#activateWindow(self.#windowToFocus);
                         self.#windowToFocus = null;
@@ -212,6 +222,39 @@ export default class FocusUnderCursorExtension extends Extension {
         } catch (e) {
             console.error(`Focus Under Cursor: failed to activate window: ${e.message}`);
         }
+    }
+
+    #snapshotStack() {
+        const activeWorkspace = global.workspace_manager.get_active_workspace();
+        const windows = global.display.sort_windows_by_stacking(
+            global.display.get_tab_list(Meta.TabList.NORMAL, activeWorkspace)
+        );
+        this.#initialStackIds = windows.map(w => w.get_id());
+    }
+
+    #restoreStack(topWindow) {
+        if (!this.#initialStackIds)
+            return;
+
+        const activeWorkspace = global.workspace_manager.get_active_workspace();
+        const windows = global.display.get_tab_list(Meta.TabList.NORMAL, activeWorkspace);
+        const byId = new Map(windows.map(w => [w.get_id(), w]));
+        const topId = topWindow?.get_id() ?? null;
+        const desired = this.#initialStackIds.filter(
+            id => id !== topId && byId.get(id)?.showing_on_its_workspace()
+        );
+        if (topWindow && byId.has(topId) && topWindow.showing_on_its_workspace())
+            desired.push(topId);
+
+        const desiredSet = new Set(desired);
+        const current = global.display.sort_windows_by_stacking(windows)
+            .filter(w => desiredSet.has(w.get_id()))
+            .map(w => w.get_id());
+        if (current.length === desired.length && current.every((id, i) => id === desired[i]))
+            return;
+
+        for (const id of desired)
+            this.#raiseWindow(byId.get(id));
     }
 
     #clearHover() {
